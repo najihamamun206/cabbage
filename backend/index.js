@@ -12,6 +12,7 @@ const port = Number(process.env.PORT || 5000)
 
 app.use(cors({ origin: process.env.CLIENT_URL || 'http://localhost:5173' }))
 app.use(express.json())
+app.use(express.static(path.join(__dirname, 'public')))
 app.use('/uploads', express.static(path.join(__dirname, 'uploads')))
 
 app.get('/', (req, res) => res.json({ success: true, message: 'Cabbage API is running' }))

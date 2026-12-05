@@ -1,5 +1,6 @@
 const express = require('express')
 const { authenticate, authorize } = require('../middlewares/authMiddleware')
+const { createCoupon } = require('../controllers/couponController')
 const { imageUpload, spreadsheetUpload } = require('../middlewares/uploadMiddleware')
 const {
   createCategory,
@@ -22,6 +23,8 @@ const {
 
 const router = express.Router()
 const vendorAccess = [authenticate, authorize('vendor', 'admin')]
+
+router.post('/create/coupon', ...vendorAccess, createCoupon)
 
 router.get('/dashboard', authenticate, authorize('vendor'), (req, res) => {
   res.json({ success: true, message: 'Welcome vendor', user: req.user })
