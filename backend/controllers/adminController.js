@@ -3,6 +3,9 @@ const Category = require('../models/categoryModel')
 const Product = require('../models/productModel')
 const SubCategory = require('../models/subCategoryModel')
 const User = require('../models/userSchema')
+const Cart = require('../models/cartModel')
+const Review = require('../models/reviewModel')
+const Wishlist = require('../models/wishlistModel')
 
 const userFields = 'username email role status isVerified createdAt updatedAt'
 
@@ -57,8 +60,30 @@ const deleteUser = async (req, res) => {
   if (String(req.user._id) === req.params.id) {
     return res.status(400).json({ success: false, message: 'You cannot delete your own account' })
   }
-  const user = await User.findByIdAndDelete(req.params.id)
+  const user = await User.findById(req.params.id)
   if (!user) return res.status(404).json({ success: false, message: 'User not found' })
+
+  if (user.role === 'vendor') {
+    const vendorProducts = await Product.find({ owner: user._id }).select('_id')
+    if (vendorProducts.length) {
+      const productIds = vendorProducts.map((product) => product._id)
+      if (await Cart.exists({ product: { $in: productIds } })) {
+        return res.status(409).json({
+          success: false,
+          message: 'Vendor cannot be deleted while their products are in customer carts',
+        })
+      }
+      await Wishlist.deleteMany({ product: { $in: productIds } })
+      await Review.deleteMany({ product: { $in: productIds } })
+      await Product.deleteMany({ _id: { $in: productIds } })
+    }
+  }
+
+  await Cart.deleteMany({ owner: user._id })
+  await Wishlist.deleteMany({ owner: user._id })
+  await Review.deleteMany({ user: user._id })
+  await User.findByIdAndDelete(user._id)
+
   return res.json({ success: true, message: 'User deleted successfully' })
 }
 

@@ -138,12 +138,17 @@ const updateProduct = async (req, res) => {
   }
   const requestedRemovals = req.body.removeImageIndexes ?? req.body.deleteIndex
   if (requestedRemovals !== undefined) {
-    const indexes = Array.isArray(requestedRemovals)
-      ? requestedRemovals
-      : String(requestedRemovals).startsWith('[')
-        ? JSON.parse(requestedRemovals)
-        : String(requestedRemovals).split(',')
-    const removeIndexes = new Set(indexes.map(Number))
+    let indexes
+    try {
+      indexes = Array.isArray(requestedRemovals)
+        ? requestedRemovals
+        : String(requestedRemovals).startsWith('[')
+          ? JSON.parse(requestedRemovals)
+          : String(requestedRemovals).split(',')
+    } catch {
+      return res.status(400).json({ success: false, message: 'removeImageIndexes must be an array or comma-separated indexes' })
+    }
+    const removeIndexes = new Set(indexes.map((index) => Number(index)).filter((index) => Number.isInteger(index) && index >= 0))
     product.images = product.images.filter((image, index) => !removeIndexes.has(index))
   }
   for (const file of req.files || []) product.images.push({ url: imageUrl(file), isMain: false })
